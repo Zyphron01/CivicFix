@@ -617,7 +617,7 @@ export class SupabaseCivicService implements CivicIssueService {
         p_hazard_classification: assessment.hazardClassification || "Standard Risk",
         p_confidence_score: assessment.confidenceScore ?? 0.9,
         p_in_jurisdiction: assessment.inJurisdiction ?? true,
-        p_model: assessment.model || "google/gemini-2.5-flash",
+        p_model: assessment.model || "~google/gemini-flash-latest",
         p_provider: assessment.provider || "openrouter/gemini-multimodal",
       });
 

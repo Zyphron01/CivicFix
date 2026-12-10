@@ -76,7 +76,7 @@ export class MultimodalGeminiTriageService implements AITriageService {
     console.log(`[TriageService] [${new Date().toISOString()}] Starting assessMultimodal`);
 
     const apiKey = process.env.OPENROUTER_API_KEY;
-    const model = process.env.OPENROUTER_MODEL || "google/gemini-2.5-flash";
+    const model = process.env.OPENROUTER_MODEL || "~google/gemini-flash-latest";
 
     if (!apiKey) {
       throw new Error("OpenRouter API key (OPENROUTER_API_KEY) is not configured on server.");

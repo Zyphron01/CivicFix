@@ -24,7 +24,7 @@ CREATE OR REPLACE FUNCTION public.save_ai_triage_assessment(
     p_hazard_classification TEXT DEFAULT NULL,
     p_confidence_score NUMERIC DEFAULT 1.0,
     p_in_jurisdiction BOOLEAN DEFAULT TRUE,
-    p_model TEXT DEFAULT 'google/gemini-2.5-flash',
+    p_model TEXT DEFAULT '~google/gemini-flash-latest',
     p_provider TEXT DEFAULT 'openrouter/llm'
 )
 RETURNS JSONB

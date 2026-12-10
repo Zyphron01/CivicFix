@@ -120,7 +120,7 @@ async function runE2ELifecycleTest() {
     p_hazard_classification: "Critical Road Hazard",
     p_confidence_score: 0.94,
     p_in_jurisdiction: true,
-    p_model: "google/gemini-2.5-flash",
+    p_model: "~google/gemini-flash-latest",
     p_provider: "openrouter",
   });
 
@@ -138,7 +138,7 @@ async function runE2ELifecycleTest() {
       reasoning: `Multimodal AI detected asphalt displacement and active traffic hazard. Run ID ${E2E_RUN_ID}.`,
       recommended_department: "Roads & Asphalt Works",
       work_summary: "Deploy crew with hot mix asphalt patch truck.",
-      model: "google/gemini-2.5-flash",
+      model: "~google/gemini-flash-latest",
       provider: "openrouter",
     });
     if (directTriageErr) throw directTriageErr;

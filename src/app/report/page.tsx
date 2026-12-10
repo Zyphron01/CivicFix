@@ -1274,7 +1274,7 @@ export default function ReportPage() {
                 <div className="w-16 h-16 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto" />
                 <div className="space-y-2">
                   <h2 className="text-2xl font-bold text-slate-900">
-                    Running Multimodal Gemini 2.5 Flash AI Triage...
+                    Running Multimodal Gemini AI Triage...
                   </h2>
                   <p className="text-slate-600 text-sm max-w-md mx-auto">
                     Evaluating evidence photo and report text, assessing hazard level, classifying
