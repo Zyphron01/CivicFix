@@ -11,6 +11,7 @@ export const supabase = isSupabaseConfigured
         storage: typeof window !== "undefined" ? window.sessionStorage : undefined,
         persistSession: true,
         autoRefreshToken: true,
+        detectSessionInUrl: true,
       },
     })
   : null;

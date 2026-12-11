@@ -25,8 +25,8 @@ export function RouteGuard({
   useEffect(() => {
     if (loading) return;
 
-    // If authentication is required but user is not logged in
-    if (requireAuth && !user) {
+    // If authentication is required but user is not logged in or email is unverified
+    if (requireAuth && (!user || !user.email_confirmed_at)) {
       router.push(`${redirectTo}?redirect=${encodeURIComponent(pathname)}`);
       return;
     }
@@ -57,7 +57,7 @@ export function RouteGuard({
     );
   }
 
-  if (requireAuth && !user) {
+  if (requireAuth && (!user || !user.email_confirmed_at)) {
     return null;
   }
 
