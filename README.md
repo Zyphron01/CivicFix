@@ -2,7 +2,6 @@
 
 # 🏙️ CivicFix ⚡
 
-Demo link:https://civic-fix-gamma.vercel.app/
 
 ### Smart Civic Issue Reporting, Team-Based Field Operations & Transparent Resolution Management
 
