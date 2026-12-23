@@ -4,6 +4,7 @@ import { resolveStorageImageUrl } from "@/lib/storageImageHelper";
 import { AssignmentTargetType, CivicIssue, ResolutionEvidence } from "@/types/civic";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 export async function GET(req: NextRequest) {
   try {

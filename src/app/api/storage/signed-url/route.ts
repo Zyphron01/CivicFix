@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { resolveStorageImageUrl } from "@/lib/storageImageHelper";
 
 export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
 
 const ALLOWED_PREFIXES = ["reports/", "resolutions/"];
 

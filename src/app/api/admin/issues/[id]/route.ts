@@ -4,6 +4,9 @@ import { resolveStorageImageUrl } from "@/lib/storageImageHelper";
 import { AssignmentTargetType, CivicIssue, ResolutionEvidence } from "@/types/civic";
 import { extractModerationFromHistory } from "@/lib/moderationHelper";
 
+export const dynamic = "force-dynamic";
+export const fetchCache = "force-no-store";
+
 export async function GET(
   req: NextRequest,
   { params }: { params: { id: string } }
