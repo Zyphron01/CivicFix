@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
+import { EvidenceImage } from "@/components/civic/EvidenceImage";
 import { AdminNavbar } from "@/components/admin/AdminNavbar";
 import { AssignmentTargetType, CivicIssue, IssueStatus, ModerationStatus, PriorityLevel, Team, UserProfile, NearbyReportCluster } from "@/types/civic";
 import { civicService } from "@/services/civicService";
@@ -406,21 +406,13 @@ export default function AdminIssueDetailPage() {
                   <div className="space-y-2">
                     <span className="text-xs font-semibold text-slate-400 uppercase">Citizen Evidence Photo</span>
                     <div className="rounded-xl overflow-hidden max-w-lg border border-slate-800 relative h-64 bg-slate-950">
-                      {issue.reports[0].imageUrl.startsWith("http://") ||
-                      issue.reports[0].imageUrl.startsWith("https://") ||
-                      issue.reports[0].imageUrl.startsWith("/") ? (
-                        <Image
-                          src={issue.reports[0].imageUrl}
-                          alt="Citizen evidence photo"
-                          fill
-                          sizes="(max-width: 1024px) 100vw, 600px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-slate-500 text-xs font-mono p-4 text-center">
-                          📷 Image stored at: {issue.reports[0].imageUrl}
-                        </div>
-                      )}
+                      <EvidenceImage
+                        src={issue.reports[0].imageUrl}
+                        alt="Citizen evidence photo"
+                        sizes="(max-width: 1024px) 100vw, 600px"
+                        dark
+                        fallbackText="📷 Photo unavailable"
+                      />
                     </div>
                   </div>
                 )}
@@ -534,19 +526,13 @@ export default function AdminIssueDetailPage() {
                           <span className="text-slate-500 font-mono">Original</span>
                         </div>
                         <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
-                          {issue.reports?.[0]?.imageUrl ? (
-                            <Image
-                              src={issue.reports[0].imageUrl}
-                              alt="Citizen before report"
-                              fill
-                              sizes="(max-width: 768px) 100vw, 400px"
-                              className="object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-slate-500 text-xs font-mono">
-                              📷 No photo attached
-                            </div>
-                          )}
+                          <EvidenceImage
+                            src={issue.reports?.[0]?.imageUrl}
+                            alt="Citizen before report"
+                            sizes="(max-width: 768px) 100vw, 400px"
+                            dark
+                            fallbackText="📷 No photo attached"
+                          />
                         </div>
                       </div>
 
@@ -559,19 +545,13 @@ export default function AdminIssueDetailPage() {
                           </span>
                         </div>
                         <div className="relative aspect-video w-full rounded-lg overflow-hidden border border-slate-800 bg-slate-900">
-                          {issue.resolutionEvidence?.afterImageUrl ? (
-                            <Image
-                              src={issue.resolutionEvidence.afterImageUrl}
-                              alt="After repair evidence"
-                              fill
-                              sizes="(max-width: 768px) 100vw, 400px"
-                              className="object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-slate-500 text-xs font-mono">
-                              📷 No after photo uploaded
-                            </div>
-                          )}
+                          <EvidenceImage
+                            src={issue.resolutionEvidence?.afterImageUrl}
+                            alt="After repair evidence"
+                            sizes="(max-width: 768px) 100vw, 400px"
+                            dark
+                            fallbackText="📷 No after photo uploaded"
+                          />
                         </div>
                       </div>
                     </div>

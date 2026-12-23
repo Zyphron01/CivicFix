@@ -421,7 +421,12 @@ export class SupabaseCivicService implements CivicIssueService {
         supabase.from("reports").select("*").eq("issue_id", id),
         supabase.from("assignments").select("*").eq("issue_id", id).order("assigned_at", { ascending: false }).limit(1),
         supabase.from("status_history").select("*").eq("issue_id", id).order("timestamp", { ascending: true }),
-        supabase.from("resolution_evidence").select("*").eq("issue_id", id).maybeSingle(),
+        supabase
+          .from("resolution_evidence")
+          .select("*")
+          .eq("issue_id", id)
+          .order("submitted_at", { ascending: false })
+          .limit(1),
         supabase.from("verification_results").select("*").eq("issue_id", id).maybeSingle(),
         supabase.from("ai_triage_assessments").select("*").eq("issue_id", id).maybeSingle(),
       ]);
@@ -440,18 +445,19 @@ export class SupabaseCivicService implements CivicIssueService {
         }))
       );
 
+      const latestEvidence = evidenceRes.data && evidenceRes.data.length > 0 ? evidenceRes.data[0] : null;
       let resolutionEvidence: ResolutionEvidence | undefined = undefined;
-      if (evidenceRes.data) {
-        const beforeUrl = await this.getImageDisplayUrl(evidenceRes.data.before_image_url);
-        const afterUrl = await this.getImageDisplayUrl(evidenceRes.data.after_image_url);
+      if (latestEvidence) {
+        const beforeUrl = await this.getImageDisplayUrl(latestEvidence.before_image_url);
+        const afterUrl = await this.getImageDisplayUrl(latestEvidence.after_image_url);
         resolutionEvidence = {
-          id: evidenceRes.data.id,
-          issueId: evidenceRes.data.issue_id,
-          fieldWorkerId: evidenceRes.data.field_worker_id,
+          id: latestEvidence.id,
+          issueId: latestEvidence.issue_id,
+          fieldWorkerId: latestEvidence.field_worker_id,
           beforeImageUrl: beforeUrl,
           afterImageUrl: afterUrl,
-          workSummary: evidenceRes.data.work_summary,
-          submittedAt: evidenceRes.data.submitted_at,
+          workSummary: latestEvidence.work_summary,
+          submittedAt: latestEvidence.submitted_at,
         };
       }
 
@@ -1428,9 +1434,7 @@ export class SupabaseCivicService implements CivicIssueService {
       .from("civicfix-evidence")
       .createSignedUrl(filePath, 60 * 60 * 24 * 7);
 
-    const publicOrSignedUrl =
-      signedRes?.signedUrl ||
-      supabase.storage.from("civicfix-evidence").getPublicUrl(filePath).data.publicUrl;
+    const publicOrSignedUrl = signedRes?.signedUrl || "";
 
     if (signedRes?.signedUrl) {
       this.signedUrlCache.set(filePath, {
@@ -1458,36 +1462,36 @@ export class SupabaseCivicService implements CivicIssueService {
     }
 
     const cleanPath = pathOrUrl.replace(/^\/+/, "");
-
-    if (!supabase) {
-      if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
-        const base = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, "");
-        return `${base}/storage/v1/object/public/civicfix-evidence/${cleanPath}`;
-      }
-      return pathOrUrl;
-    }
+    if (!cleanPath || cleanPath.includes("..")) return "";
 
     try {
-      // 1. Try civicfix-evidence bucket
-      const { data } = await supabase.storage
-        .from("civicfix-evidence")
-        .createSignedUrl(cleanPath, 60 * 60 * 24 * 7);
+      let resolvedUrl = "";
 
-      let resolvedUrl =
-        data?.signedUrl ||
-        supabase.storage.from("civicfix-evidence").getPublicUrl(cleanPath).data.publicUrl;
+      if (supabase) {
+        const { data, error } = await supabase.storage
+          .from("civicfix-evidence")
+          .createSignedUrl(cleanPath, 60 * 60 * 24 * 7);
 
-      if (!resolvedUrl || !resolvedUrl.startsWith("http")) {
-        // 2. Try reports bucket without prefix
-        const unprefix = cleanPath.replace(/^reports\//, "");
-        const res2 = await supabase.storage.from("reports").createSignedUrl(unprefix, 60 * 60 * 24 * 7);
-        resolvedUrl = res2.data?.signedUrl || supabase.storage.from("reports").getPublicUrl(unprefix).data.publicUrl;
+        if (!error && data?.signedUrl) {
+          resolvedUrl = data.signedUrl;
+        }
       }
 
-      if (!resolvedUrl || !resolvedUrl.startsWith("http")) {
-        if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
-          const base = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, "");
-          resolvedUrl = `${base}/storage/v1/object/public/civicfix-evidence/${cleanPath}`;
+      // Fallback for unauthenticated public viewers or SSR: resolve via server-side admin signer
+      if (!resolvedUrl) {
+        if (typeof window === "undefined") {
+          const { resolveStorageImageUrl } = await import("@/lib/storageImageHelper");
+          resolvedUrl = (await resolveStorageImageUrl(cleanPath)) || "";
+        } else {
+          const res = await fetch("/api/storage/signed-url", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ paths: [cleanPath] }),
+          }).catch(() => null);
+          if (res?.ok) {
+            const json = await res.json().catch(() => null);
+            resolvedUrl = json?.urls?.[cleanPath] || "";
+          }
         }
       }
 
@@ -1499,13 +1503,9 @@ export class SupabaseCivicService implements CivicIssueService {
         return resolvedUrl;
       }
 
-      return resolvedUrl || pathOrUrl;
+      return "";
     } catch {
-      if (process.env.NEXT_PUBLIC_SUPABASE_URL) {
-        const base = process.env.NEXT_PUBLIC_SUPABASE_URL.replace(/\/+$/, "");
-        return `${base}/storage/v1/object/public/civicfix-evidence/${cleanPath}`;
-      }
-      return pathOrUrl;
+      return "";
     }
   }
 }

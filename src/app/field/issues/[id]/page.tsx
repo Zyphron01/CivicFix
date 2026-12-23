@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import { EvidenceImage } from "@/components/civic/EvidenceImage";
 import { FieldNavbar } from "@/components/field/FieldNavbar";
 import { CivicIssue } from "@/types/civic";
 import { civicService } from "@/services/civicService";
@@ -82,6 +83,9 @@ export default function FieldIssueDetailPage() {
     }
 
     setErrorMsg(null);
+    if (afterImagePreviewUrl && afterImagePreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(afterImagePreviewUrl);
+    }
     setAfterImageFile(file);
     setAfterImagePreviewUrl(URL.createObjectURL(file));
   };
@@ -153,6 +157,9 @@ export default function FieldIssueDetailPage() {
       const updated = await civicService.getIssue(issue.id);
       if (updated) setIssue(updated);
       setSuccessMsg("Resolution evidence uploaded and task submitted for verification!");
+      if (afterImagePreviewUrl && afterImagePreviewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(afterImagePreviewUrl);
+      }
       setAfterImageFile(null);
       setAfterImagePreviewUrl(null);
     } catch (err: any) {
@@ -281,21 +288,13 @@ export default function FieldIssueDetailPage() {
               <div className="space-y-2">
                 <span className="text-xs font-semibold text-slate-400 uppercase">Before Repair Photo (Citizen Evidence)</span>
                 <div className="rounded-xl overflow-hidden max-w-md border border-slate-800 relative h-64 bg-slate-950">
-                  {primaryReport.imageUrl.startsWith("http://") ||
-                  primaryReport.imageUrl.startsWith("https://") ||
-                  primaryReport.imageUrl.startsWith("/") ? (
-                    <Image
-                      src={primaryReport.imageUrl}
-                      alt="Citizen evidence photo"
-                      fill
-                      sizes="(max-width: 768px) 100vw, 448px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-slate-500 text-xs font-mono p-4 text-center">
-                      📷 Photo attached
-                    </div>
-                  )}
+                  <EvidenceImage
+                    src={primaryReport.imageUrl}
+                    alt="Citizen evidence photo"
+                    sizes="(max-width: 768px) 100vw, 448px"
+                    dark
+                    fallbackText="📷 Photo attached (unavailable)"
+                  />
                 </div>
               </div>
             )}
@@ -365,11 +364,15 @@ export default function FieldIssueDetailPage() {
                         src={afterImagePreviewUrl}
                         alt="After evidence preview"
                         fill
+                        unoptimized
                         className="object-cover"
                       />
                       <button
                         type="button"
                         onClick={() => {
+                          if (afterImagePreviewUrl.startsWith("blob:")) {
+                            URL.revokeObjectURL(afterImagePreviewUrl);
+                          }
                           setAfterImageFile(null);
                           setAfterImagePreviewUrl(null);
                         }}

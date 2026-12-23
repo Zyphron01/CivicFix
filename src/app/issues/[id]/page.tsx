@@ -3,13 +3,13 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import { Navbar } from "@/components/layout/Navbar";
 import { civicService } from "@/services/civicService";
 import { CivicIssue } from "@/types/civic";
 import { IssueStatusBadge } from "@/components/civic/IssueStatusBadge";
 import { PriorityBadge } from "@/components/civic/PriorityBadge";
 import { IssueTimeline } from "@/components/civic/IssueTimeline";
+import { EvidenceImage } from "@/components/civic/EvidenceImage";
 
 export default function IssueDetailPage() {
   const params = useParams();
@@ -144,21 +144,12 @@ export default function IssueDetailPage() {
             <div className="pt-4 border-t border-slate-100">
               <h4 className="font-bold text-slate-800 mb-3 text-sm">Citizen Evidence Photo</h4>
               <div className="rounded-xl overflow-hidden max-w-md border border-slate-200 relative h-64 bg-slate-50">
-                {primaryReport.imageUrl.startsWith("http://") ||
-                primaryReport.imageUrl.startsWith("https://") ||
-                primaryReport.imageUrl.startsWith("/") ? (
-                  <Image
-                    src={primaryReport.imageUrl}
-                    alt="Citizen report evidence"
-                    fill
-                    sizes="(max-width: 768px) 100vw, 448px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-slate-400 text-xs font-mono p-4 text-center">
-                    📷 Photo attached
-                  </div>
-                )}
+                <EvidenceImage
+                  src={primaryReport.imageUrl}
+                  alt="Citizen report evidence"
+                  sizes="(max-width: 768px) 100vw, 448px"
+                  fallbackText="📷 Photo attached (unavailable)"
+                />
               </div>
             </div>
           )}
@@ -188,13 +179,11 @@ export default function IssueDetailPage() {
               {issue.resolutionEvidence.beforeImageUrl && (
                 <div>
                   <p className="text-xs font-semibold text-slate-500 mb-2">Before Work</p>
-                  <div className="rounded-xl border h-48 w-full relative overflow-hidden">
-                    <Image
+                  <div className="rounded-xl border h-48 w-full relative overflow-hidden bg-slate-50">
+                    <EvidenceImage
                       src={issue.resolutionEvidence.beforeImageUrl}
                       alt="Before work"
-                      fill
                       sizes="(max-width: 768px) 100vw, 300px"
-                      className="object-cover"
                     />
                   </div>
                 </div>
@@ -202,13 +191,11 @@ export default function IssueDetailPage() {
               {issue.resolutionEvidence.afterImageUrl && (
                 <div>
                   <p className="text-xs font-semibold text-slate-500 mb-2">After Work (Resolved)</p>
-                  <div className="rounded-xl border h-48 w-full relative overflow-hidden">
-                    <Image
+                  <div className="rounded-xl border h-48 w-full relative overflow-hidden bg-slate-50">
+                    <EvidenceImage
                       src={issue.resolutionEvidence.afterImageUrl}
                       alt="After work"
-                      fill
                       sizes="(max-width: 768px) 100vw, 300px"
-                      className="object-cover"
                     />
                   </div>
                 </div>

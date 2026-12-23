@@ -413,6 +413,9 @@ export default function ReportPage() {
       return;
     }
     setError(null);
+    if (imagePreviewUrl && imagePreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(imagePreviewUrl);
+    }
     setImageFile(file);
     setImagePreviewUrl(URL.createObjectURL(file));
   };
@@ -671,11 +674,15 @@ export default function ReportPage() {
                           src={imagePreviewUrl}
                           alt="Selected evidence preview"
                           fill
+                          unoptimized
                           className="object-cover"
                         />
                         <button
                           type="button"
                           onClick={() => {
+                            if (imagePreviewUrl.startsWith("blob:")) {
+                              URL.revokeObjectURL(imagePreviewUrl);
+                            }
                             setImageFile(null);
                             setImagePreviewUrl(null);
                           }}

@@ -95,15 +95,17 @@ export async function POST(req: NextRequest) {
     const evidenceId = `ev-${Date.now()}`;
     const prevStatus = issueRow.status || "IN_PROGRESS";
 
-    let resolvedBeforeUrl = beforeImageUrl || "";
-    if (!resolvedBeforeUrl) {
-      const { data: rep } = await supabaseAdmin
-        .from("reports")
-        .select("image_url")
-        .eq("issue_id", issueId)
-        .limit(1);
-      resolvedBeforeUrl = rep?.[0]?.image_url || "reports/default_before.jpg";
-    }
+    // Always prefer the canonical storage path stored in `reports.image_url` over any client-supplied signed URL
+    const { data: rep } = await supabaseAdmin
+      .from("reports")
+      .select("image_url")
+      .eq("issue_id", issueId)
+      .order("created_at", { ascending: true })
+      .limit(1);
+
+    const dbBeforePath = rep?.[0]?.image_url;
+    const isClientSignedUrl = typeof beforeImageUrl === "string" && beforeImageUrl.includes("/storage/v1/object/sign/");
+    const resolvedBeforeUrl = dbBeforePath || (!isClientSignedUrl && beforeImageUrl) || "reports/default_before.jpg";
 
     // 1. Insert resolution_evidence record
     const { error: evErr } = await supabaseAdmin.from("resolution_evidence").insert({

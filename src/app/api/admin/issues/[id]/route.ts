@@ -1,36 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
+import { resolveStorageImageUrl } from "@/lib/storageImageHelper";
 import { AssignmentTargetType, CivicIssue, ResolutionEvidence } from "@/types/civic";
 import { extractModerationFromHistory } from "@/lib/moderationHelper";
-
-async function resolveStorageImageUrl(pathOrUrl?: string | null): Promise<string | undefined> {
-  if (!pathOrUrl || typeof pathOrUrl !== "string") return undefined;
-  if (
-    pathOrUrl.startsWith("http://") ||
-    pathOrUrl.startsWith("https://") ||
-    pathOrUrl.startsWith("data:") ||
-    pathOrUrl.startsWith("blob:")
-  ) {
-    return pathOrUrl;
-  }
-
-  const cleanPath = pathOrUrl.replace(/^\/+/, "");
-
-  // Canonical bucket: 'civicfix-evidence' (Private bucket)
-  try {
-    const { data: signed } = await supabaseAdmin.storage
-      .from("civicfix-evidence")
-      .createSignedUrl(cleanPath, 60 * 60 * 24 * 7);
-    if (signed?.signedUrl) return signed.signedUrl;
-
-    const publicUrl = supabaseAdmin.storage.from("civicfix-evidence").getPublicUrl(cleanPath).data.publicUrl;
-    if (publicUrl && publicUrl.startsWith("http")) return publicUrl;
-  } catch (err) {
-    console.warn(`[resolveStorageImageUrl] Signed URL generation failed for ${cleanPath}:`, err);
-  }
-
-  return undefined;
-}
 
 export async function GET(
   req: NextRequest,
@@ -134,8 +106,8 @@ export async function GET(
     const latestEvidence = evidenceRes.data && evidenceRes.data.length > 0 ? evidenceRes.data[0] : null;
     let resolutionEvidence: ResolutionEvidence | undefined = undefined;
     if (latestEvidence) {
-      const beforeUrl = (await resolveStorageImageUrl(latestEvidence.before_image_url)) || latestEvidence.before_image_url || "";
-      const afterUrl = (await resolveStorageImageUrl(latestEvidence.after_image_url)) || latestEvidence.after_image_url || "";
+      const beforeUrl = (await resolveStorageImageUrl(latestEvidence.before_image_url)) || "";
+      const afterUrl = (await resolveStorageImageUrl(latestEvidence.after_image_url)) || "";
       resolutionEvidence = {
         id: latestEvidence.id,
         issueId: latestEvidence.issue_id,
