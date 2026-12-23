@@ -77,19 +77,47 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ success: true, issues: [], totalCount: 0 });
     }
 
-    // 3. Fetch matching issues with reports
-    const { data: issuesData, error: issuesErr } = await supabaseAdmin
-      .from("issues")
-      .select(`
-        *,
-        reports (*)
-      `)
-      .in("id", assignedIssueIds)
-      .order("created_at", { ascending: false });
+    // 3. Fetch matching issues with reports, latest resolution evidence, and verification results
+    const [issuesRes, evidenceRes, verificationRes] = await Promise.all([
+      supabaseAdmin
+        .from("issues")
+        .select(`
+          *,
+          reports (*)
+        `)
+        .in("id", assignedIssueIds)
+        .order("created_at", { ascending: false }),
+      supabaseAdmin
+        .from("resolution_evidence")
+        .select("*")
+        .in("issue_id", assignedIssueIds)
+        .order("submitted_at", { ascending: false }),
+      supabaseAdmin
+        .from("verification_results")
+        .select("*")
+        .in("issue_id", assignedIssueIds)
+        .order("verified_at", { ascending: false }),
+    ]);
+
+    const { data: issuesData, error: issuesErr } = issuesRes;
 
     if (issuesErr) {
       console.error("Error querying assigned issues:", issuesErr);
       return NextResponse.json({ error: issuesErr.message || "Failed to load assigned issues." }, { status: 500 });
+    }
+
+    const latestEvidenceByIssue = new Map<string, any>();
+    for (const ev of evidenceRes.data || []) {
+      if (ev?.issue_id && !latestEvidenceByIssue.has(ev.issue_id)) {
+        latestEvidenceByIssue.set(ev.issue_id, ev);
+      }
+    }
+
+    const latestVerificationByIssue = new Map<string, any>();
+    for (const ver of verificationRes.data || []) {
+      if (ver?.issue_id && !latestVerificationByIssue.has(ver.issue_id)) {
+        latestVerificationByIssue.set(ver.issue_id, ver);
+      }
     }
 
     const issues: CivicIssue[] = await Promise.all(
@@ -137,6 +165,34 @@ export async function GET(req: NextRequest) {
             }
           : undefined;
 
+        const evRow = latestEvidenceByIssue.get(row.id);
+        let resolutionEvidence: ResolutionEvidence | undefined = undefined;
+        if (evRow) {
+          const beforeUrl = (await resolveStorageImageUrl(evRow.before_image_url)) || "";
+          const afterUrl = (await resolveStorageImageUrl(evRow.after_image_url)) || "";
+          resolutionEvidence = {
+            id: evRow.id,
+            issueId: evRow.issue_id,
+            fieldWorkerId: evRow.field_worker_id,
+            beforeImageUrl: beforeUrl,
+            afterImageUrl: afterUrl,
+            workSummary: evRow.work_summary,
+            submittedAt: evRow.submitted_at,
+          };
+        }
+
+        const verRow = latestVerificationByIssue.get(row.id);
+        const verificationResult = verRow
+          ? {
+              id: verRow.id,
+              issueId: verRow.issue_id,
+              aiConfidenceScore: verRow.ai_confidence_score,
+              aiMatchDetected: verRow.ai_match_detected,
+              aiExplanation: verRow.ai_explanation,
+              verifiedAt: verRow.verified_at,
+            }
+          : undefined;
+
         return {
           id: row.id,
           canonicalTitle: row.canonical_title,
@@ -158,6 +214,8 @@ export async function GET(req: NextRequest) {
           reportCount: row.report_count || 1,
           reports,
           assignment,
+          resolutionEvidence,
+          verificationResult,
           statusHistory: [],
           createdAt: row.created_at,
           updatedAt: row.updated_at,
@@ -165,7 +223,10 @@ export async function GET(req: NextRequest) {
       })
     );
 
-    return NextResponse.json({ success: true, issues, totalCount: issues.length });
+    return NextResponse.json(
+      { success: true, issues, totalCount: issues.length },
+      { headers: { "Cache-Control": "no-store, no-cache, must-revalidate" } }
+    );
   } catch (err: any) {
     console.error("GET /api/field/tasks error:", err);
     return NextResponse.json({ error: err.message || "Failed to fetch field tasks." }, { status: 500 });

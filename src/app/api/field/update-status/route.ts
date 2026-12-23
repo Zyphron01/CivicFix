@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabaseAdmin";
 import { IssueStatus } from "@/types/civic";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(req: NextRequest) {
   try {
     const authHeader = req.headers.get("Authorization") || req.headers.get("authorization");
@@ -100,18 +102,20 @@ export async function POST(req: NextRequest) {
     const timestamp = new Date().toISOString();
     const prevStatus = issueRow.status || "SUBMITTED";
 
-    // 1. Update issue row
-    const { error: updateErr } = await supabaseAdmin
+    // 1. Update issue row and confirm persistence
+    const { data: updatedRow, error: updateErr } = await supabaseAdmin
       .from("issues")
       .update({
         status,
         updated_at: timestamp,
       })
-      .eq("id", issueId);
+      .eq("id", issueId)
+      .select("id, status")
+      .maybeSingle();
 
-    if (updateErr) {
+    if (updateErr || !updatedRow) {
       console.error("Failed to update issue status:", updateErr);
-      return NextResponse.json({ error: updateErr.message || "Failed to update issue status." }, { status: 500 });
+      return NextResponse.json({ error: updateErr?.message || "Failed to persist issue status update." }, { status: 500 });
     }
 
     // 2. Insert status_history audit record

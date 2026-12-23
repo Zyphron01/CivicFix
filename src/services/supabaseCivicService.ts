@@ -142,6 +142,7 @@ export async function fetchWithAuth(url: string, init: RequestInit = {}): Promis
     }
 
     return fetch(url, {
+      cache: "no-store",
       ...init,
       headers,
     });
@@ -201,15 +202,10 @@ export class SupabaseCivicService implements CivicIssueService {
     }
 
     if (typeof window !== "undefined") {
-      try {
-        const res = await fetchWithAuth("/api/field/tasks", { method: "GET" });
-        if (res.ok) {
-          const json = await res.json();
-          if (Array.isArray(json.issues)) return json.issues;
-        }
-      } catch (err: any) {
-        console.warn("[getFieldTasks] /api/field/tasks fallback:", err?.message);
-      }
+      const res = await fetchWithAuth("/api/field/tasks", { method: "GET" });
+      const json = await res.json();
+      if (Array.isArray(json.issues)) return json.issues;
+      throw new Error(json?.error || "Failed to load field tasks.");
     }
 
     return this.getIssues();

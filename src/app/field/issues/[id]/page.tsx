@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { EvidenceImage } from "@/components/civic/EvidenceImage";
@@ -16,6 +16,7 @@ import { getSLAStatus } from "@/services/supabaseCivicService";
 
 export default function FieldIssueDetailPage() {
   const params = useParams();
+  const router = useRouter();
   const id = params?.id as string;
   const { user } = useAuth();
 
@@ -100,6 +101,7 @@ export default function FieldIssueDetailPage() {
       await civicService.updateIssueStatus(issue.id, "IN_PROGRESS", activeId, "Field team arrived on site and commenced work.");
       const updated = await civicService.getIssue(issue.id);
       if (updated) setIssue(updated);
+      router.refresh();
       setSuccessMsg("Task status updated to In Progress. Field team on site.");
     } catch (err: any) {
       console.error("Error starting work:", err);
@@ -156,6 +158,7 @@ export default function FieldIssueDetailPage() {
 
       const updated = await civicService.getIssue(issue.id);
       if (updated) setIssue(updated);
+      router.refresh();
       setSuccessMsg("Resolution evidence uploaded and task submitted for verification!");
       if (afterImagePreviewUrl && afterImagePreviewUrl.startsWith("blob:")) {
         URL.revokeObjectURL(afterImagePreviewUrl);
@@ -394,11 +397,66 @@ export default function FieldIssueDetailPage() {
               </form>
             )}
 
-            {issue.status === "VERIFICATION" && (
-              <div className="p-6 bg-emerald-950/30 border border-emerald-500/30 rounded-xl text-center space-y-3">
-                <h4 className="font-bold text-emerald-400">Evidence Submitted Successfully</h4>
+            {issue.resolutionEvidence && (
+              <div className="p-5 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-emerald-400">
+                      {issue.status === "RESOLVED" || issue.status === "CLOSED"
+                        ? "Verified & Resolved Field Evidence"
+                        : issue.status === "IN_PROGRESS" || (issue.status as string) === "REWORK_REQUIRED"
+                        ? "Previously Submitted Field Evidence"
+                        : "Evidence Submitted — Verification Pending"}
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Submitted {issue.resolutionEvidence.submittedAt ? new Date(issue.resolutionEvidence.submittedAt).toLocaleString() : "recently"}
+                    </p>
+                  </div>
+                  {issue.verificationResult && (
+                    <span className="text-xs px-3 py-1 bg-emerald-950 text-emerald-300 border border-emerald-800 rounded-full font-bold">
+                      AI Confidence: {Math.round((issue.verificationResult.aiConfidenceScore ?? 1) * 100)}%
+                    </span>
+                  )}
+                </div>
+
+                <div className="space-y-2">
+                  <span className="block text-xs font-bold text-slate-400 uppercase tracking-wider">Submitted Work Summary</span>
+                  <div className="p-3.5 bg-slate-900 border border-slate-800 rounded-xl text-xs sm:text-sm text-slate-200 leading-relaxed font-mono">
+                    {issue.resolutionEvidence.workSummary}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="block text-xs font-bold text-slate-400 uppercase tracking-wider">Submitted After-Repair Photo</span>
+                  <div className="rounded-xl overflow-hidden max-w-md border border-slate-800 relative h-64 bg-slate-900">
+                    <EvidenceImage
+                      src={issue.resolutionEvidence.afterImageUrl}
+                      alt="Submitted after-repair evidence photo"
+                      sizes="(max-width: 768px) 100vw, 448px"
+                      dark
+                      fallbackText="📷 After-repair photo unavailable"
+                    />
+                  </div>
+                </div>
+
+                {issue.verificationResult && (
+                  <div className="p-4 bg-emerald-950/40 border border-emerald-800/60 rounded-xl text-xs text-emerald-200 space-y-1">
+                    <p className="font-bold text-emerald-300">
+                      {issue.verificationResult.aiMatchDetected ? "AI Visual Verification Passed" : "AI Visual Verification Recorded"}
+                    </p>
+                    <p>{issue.verificationResult.aiExplanation}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {!issue.resolutionEvidence && (issue.status === "VERIFICATION" || (issue.status as string) === "PENDING_VERIFICATION" || (issue.status as string) === "WORK_COMPLETED" || issue.status === "RESOLVED" || issue.status === "CLOSED") && (
+              <div className="p-6 bg-emerald-950/30 border border-emerald-500/30 rounded-xl text-center space-y-2">
+                <h4 className="font-bold text-emerald-400">
+                  {issue.status === "RESOLVED" || issue.status === "CLOSED" ? "Task Marked Resolved" : "Evidence Submitted Successfully"}
+                </h4>
                 <p className="text-xs text-slate-300">
-                  This task is currently under automated AI before/after verification and citizen review.
+                  No after-repair evidence record was attached to this task.
                 </p>
               </div>
             )}
